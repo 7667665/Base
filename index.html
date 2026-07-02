@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Bases de Datos con SQLite - Introducción</title>
+<style>
+:root{
+  --navy:#0a1930;
+  --navy2:#122645;
+  --cyan:#22d3ee;
+  --gold:#eab308;
+  --text:#e6edf5;
+  --textdim:#9fb3c8;
+  --code-bg:#0d1b2f;
+  --ok:#4ade80;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  font-family:'Segoe UI',Arial,sans-serif;
+  background:linear-gradient(160deg,var(--navy) 0%,#081221 100%);
+  color:var(--text);
+  overflow:hidden;
+}
+#deck{
+  position:relative;
+  width:100vw;
+  height:100vh;
+}
+.slide{
+  display:none;
+  flex-direction:column;
+  position:absolute;
+  top:0;left:0;
+  width:100%;
+  height:100%;
+  padding:60px 90px 90px 90px;
+}
+.slide.active{display:flex;}
+
+.eyebrow{
+  color:var(--gold);
+  letter-spacing:3px;
+  font-size:14px;
+  font-weight:600;
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+h1{
+  font-size:44px;
+  color:var(--text);
+  margin-bottom:8px;
+  border-left:6px solid var(--cyan);
+  padding-left:20px;
+}
+p, li{
+  font-size:19px;
+  color:var(--textdim);
+  line-height:1.55;
+}
+ul{padding-left:26px;margin-top:10px;}
+li{margin-bottom:10px;}
+.content{
+  flex:1;
+  display:flex;
+  gap:40px;
+  overflow:hidden;
+}
+.col{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center;}
+
+pre.code{
+  background:var(--code-bg);
+  border:1px solid #1c3555;
+  border-left:4px solid var(--cyan);
+  border-radius:8px;
+  padding:20px 24px;
+  font-family:'Consolas','Courier New',monospace;
+  font-size:15px;
+  color:#d6e6ff;
+  overflow:auto;
+  line-height:1.5;
+  white-space:pre;
+}
+.comment{color:#6b8bb0;}
+.kw{color:#ff7ac6;}
+.str{color:#a3e635;}
+.fn{color:#22d3ee;}
+.num{color:#eab308;}
+
+.output{
+  margin-top:14px;
+  background:#08131f;
+  border:1px solid #1c3555;
+  border-radius:8px;
+  padding:14px 20px;
+  font-family:Consolas,monospace;
+  font-size:14px;
+  color:var(--ok);
+}
+.output .label{
+  color:var(--gold);
+  font-family:'Segoe UI',Arial,sans-serif;
+  font-size:12px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  margin-bottom:6px;
+  display:block;
+}
+
+.badge{
+  display:inline-block;
+  background:rgba(234,179,8,0.15);
+  border:1px solid var(--gold);
+  color:var(--gold);
+  padding:4px 12px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:1px;
+  margin-bottom:16px;
+  width:fit-content;
+}
+
+table{border-collapse:collapse; width:100%; font-size:16px;}
+th{
+  background:var(--navy2);
+  color:var(--cyan);
+  text-align:left;
+  padding:10px 14px;
+  border-bottom:2px solid var(--cyan);
+}
+td{
+  padding:9px 14px;
+  border-bottom:1px solid #1c3555;
+  color:var(--textdim);
+}
+
+.center-title{
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+}
+.center-title h1{border:none; padding-left:0; font-size:56px;}
+.center-title p{font-size:20px; max-width:700px;}
+
+.footer{
+  position:absolute;
+  bottom:24px; left:90px; right:90px;
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:13px; color:#5a7290;
+}
+.progress-wrap{
+  position:absolute; top:0; left:0; width:100%; height:4px; background:#0d1b2f;
+}
+.progress-bar{
+  height:100%; background:linear-gradient(90deg,var(--cyan),var(--gold));
+  width:0%; transition:width .3s ease;
+}
+.dots{display:flex; gap:8px;}
+.dot{
+  width:8px;height:8px;border-radius:50%;
+  background:#1c3555; cursor:pointer;
+}
+.dot.active{background:var(--cyan);}
+
+.arrow-hint{
+  color:#3d5878; font-size:12px;
+}
+</style>
+</head>
+<body>
+
+<div id="deck">
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <!-- 1 -->
+  <section class="slide active center-title">
+    <div class="badge">ICCD100 · EPN · Clase de preparación</div>
+    <h1>Bases de Datos con SQLite</h1>
+    <p>Una introducción sencilla a las bases de datos, antes de conectar Python con un motor más grande como MySQL.</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="eyebrow">Nivel cero</div>
+    <h1>¿Qué es una base de datos?</h1>
+    <div class="content">
+      <div class="col">
+        <p style="margin-bottom:14px;">Piensa en un <strong>archivador de oficina</strong>:</p>
+        <ul>
+          <li>Tiene carpetas (grupos de información relacionada).</li>
+          <li>Cada carpeta tiene hojas con datos organizados de la misma forma.</li>
+          <li>Puedes buscar, agregar, corregir o botar una hoja sin desordenar las demás.</li>
+        </ul>
+        <p style="margin-top:14px;">Una <strong>base de datos</strong> es exactamente eso, pero digital: un lugar organizado donde se guarda información para que un programa la use después, incluso si el programa se apaga.</p>
+      </div>
+      <div class="col">
+        <pre class="code"><span class="comment"># Ejemplo cotidiano:</span>
+<span class="comment"># - Contactos del celular</span>
+<span class="comment"># - Lista de productos de una tienda</span>
+<span class="comment"># - Notas de los estudiantes de un curso</span>
+<span class="comment"># - Historial de pedidos de una app de comida</span>
+
+<span class="comment"># Todo eso vive guardado en una base de datos</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="eyebrow">Nivel cero</div>
+    <h1>¿Cómo se organiza la información?</h1>
+    <div class="content">
+      <div class="col">
+        <p style="margin-bottom:14px;">Una base de datos organiza todo en <strong>tablas</strong>, muy parecidas a una hoja de Excel:</p>
+        <ul>
+          <li><strong>Tabla</strong>: una colección de datos sobre un mismo tema (ej. "estudiantes").</li>
+          <li><strong>Columna</strong>: un tipo de dato que se repite en cada registro (ej. "nombre", "edad").</li>
+          <li><strong>Fila</strong>: un registro individual (ej. un estudiante en concreto).</li>
+        </ul>
+      </div>
+      <div class="col">
+        <table>
+          <tr><th>id</th><th>nombre</th><th>edad</th><th>promedio</th></tr>
+          <tr><td>1</td><td>Ana Torres</td><td>20</td><td>8.7</td></tr>
+          <tr><td>2</td><td>Luis Pérez</td><td>22</td><td>7.9</td></tr>
+        </table>
+        <p style="margin-top:14px;">Esta tabla se llamaría <strong>estudiantes</strong>. Cada fila es un estudiante distinto; cada columna, un dato sobre él.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="eyebrow">Nivel cero</div>
+    <h1>¿Qué es un SGBD?</h1>
+    <div class="content">
+      <div class="col">
+        <ul>
+          <li>Un <strong>SGBD</strong> (Sistema Gestor de Base de Datos) es el programa que crea, guarda, organiza y protege las bases de datos.</li>
+          <li>Existen muchos SGBD: SQLite, MySQL, PostgreSQL, SQL Server, Oracle.</li>
+          <li>Para hablar con un SGBD se usa el lenguaje <strong>SQL</strong> (Structured Query Language).</li>
+        </ul>
+      </div>
+      <div class="col">
+        <pre class="code"><span class="comment">-- Ejemplos de instrucciones SQL --</span>
+CREATE TABLE   <span class="comment">-- crear una tabla</span>
+INSERT INTO    <span class="comment">-- agregar datos</span>
+SELECT         <span class="comment">-- consultar datos</span>
+UPDATE         <span class="comment">-- modificar datos</span>
+DELETE         <span class="comment">-- eliminar datos</span></pre>
+        <div class="output">
+          <span class="label">Idea clave</span>
+Python no guarda datos por sí solo.<br>
+El SGBD sí. Python le da órdenes en SQL.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="eyebrow">Nivel cero</div>
+    <h1>¿Qué es SQLite?</h1>
+    <div class="content">
+      <div class="col">
+        <ul>
+          <li>SQLite es un <strong>SGBD</strong> muy simple: no necesita instalar ningún servidor.</li>
+          <li>La base de datos completa es <strong>un solo archivo</strong> (ej. <code>escuela.db</code>) que se guarda en tu computador.</li>
+          <li>Ya viene incluido en Python, en el módulo <code>sqlite3</code>. No hay que instalar nada extra.</li>
+          <li>Es perfecto para aprender, practicar y construir programas pequeños.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <pre class="code"><span class="comment"># No necesitas instalar nada:</span>
+<span class="kw">import</span> sqlite3
+
+<span class="comment"># sqlite3 ya viene con Python</span></pre>
+        <div class="output">
+          <span class="label">Idea clave</span>
+Con SQLite podemos aprender cómo funciona<br>
+una base de datos, sin complicaciones.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="eyebrow">Herramientas</div>
+    <h1>¿Cómo veo mi base de datos?</h1>
+    <div class="content">
+      <div class="col">
+        <ul>
+          <li>El archivo <code>.db</code> que crea SQLite no se abre como un documento de texto normal.</li>
+          <li>Podemos ver su contenido de dos formas:</li>
+        </ul>
+      </div>
+      <div class="col">
+        <ul>
+          <li><strong>Con Python:</strong> ejecutando consultas SELECT, como veremos hoy.</li>
+          <li><strong>Con un programa visual:</strong> "DB Browser for SQLite" (gratuito), que muestra las tablas como si fueran hojas de Excel.</li>
+        </ul>
+        <div class="output">
+          <span class="label">Sugerencia</span>
+No es obligatorio, pero instalar<br>
+DB Browser for SQLite ayuda a visualizar<br>
+lo que vamos guardando.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="eyebrow">Primeros pasos</div>
+    <h1>Conectarse a una base de datos</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code"><span class="kw">import</span> sqlite3
+
+conexion = sqlite3.<span class="fn">connect</span>(<span class="str">"escuela.db"</span>)
+cursor = conexion.<span class="fn">cursor</span>()
+
+<span class="kw">print</span>(<span class="str">"Conexión exitosa"</span>)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Conexión exitosa
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>sqlite3.connect("escuela.db")</code> crea el archivo si no existe, o lo abre si ya existe.</li>
+          <li>El <strong>cursor</strong> es el objeto que usamos para enviar instrucciones a la base de datos.</li>
+          <li>Todo lo que hagamos (crear tablas, guardar datos, consultar) pasa por el cursor.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="eyebrow">Antes de crear la tabla</div>
+    <h1>Tipos de datos en SQLite</h1>
+    <div class="content">
+      <div class="col">
+        <table>
+          <tr><th>Tipo</th><th>Uso</th></tr>
+          <tr><td>INTEGER</td><td>Números enteros</td></tr>
+          <tr><td>REAL</td><td>Números decimales</td></tr>
+          <tr><td>TEXT</td><td>Texto (palabras, frases)</td></tr>
+        </table>
+      </div>
+      <div class="col">
+        <ul>
+          <li>SQLite maneja pocos tipos de datos, lo que lo hace muy fácil de aprender.</li>
+          <li>Elegir el tipo correcto evita errores, por ejemplo, guardar texto donde debería haber un número.</li>
+          <li>La edad de un estudiante sería <code>INTEGER</code>, su nombre sería <code>TEXT</code>, y su promedio sería <code>REAL</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="eyebrow">Crear una tabla</div>
+    <h1>CREATE TABLE</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">cursor.<span class="fn">execute</span>(<span class="str">"""
+    CREATE TABLE IF NOT EXISTS estudiantes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT,
+        edad INTEGER,
+        promedio REAL
+    )
+"""</span>)
+
+<span class="kw">print</span>(<span class="str">"Tabla creada"</span>)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Tabla creada
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>IF NOT EXISTS</code> evita un error si la tabla ya existía.</li>
+          <li><code>INTEGER PRIMARY KEY AUTOINCREMENT</code>: un número único que se genera solo para cada fila.</li>
+          <li>Tipos de dato en SQLite: <code>TEXT</code> (texto), <code>INTEGER</code> (entero), <code>REAL</code> (decimal).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="eyebrow">Guardar datos</div>
+    <h1>INSERT: agregar una fila</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">sql = <span class="str">"INSERT INTO estudiantes (nombre, edad, promedio) VALUES (?, ?, ?)"</span>
+valores = (<span class="str">"Ana Torres"</span>, <span class="num">20</span>, <span class="num">8.7</span>)
+
+cursor.<span class="fn">execute</span>(sql, valores)
+conexion.<span class="fn">commit</span>()
+
+<span class="kw">print</span>(<span class="str">"Estudiante guardado"</span>)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Estudiante guardado
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li>El símbolo <code>?</code> es un espacio reservado para un valor, uno por cada columna.</li>
+          <li>Nunca escribimos los valores directamente dentro del texto SQL; siempre los pasamos aparte.</li>
+          <li><code>conexion.commit()</code> guarda el cambio de forma permanente en el archivo <code>.db</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <div class="eyebrow">Guardar datos</div>
+    <h1>INSERT: agregar varias filas</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">sql = <span class="str">"INSERT INTO estudiantes (nombre, edad, promedio) VALUES (?, ?, ?)"</span>
+
+nuevos = [
+    (<span class="str">"Carla Ruiz"</span>, <span class="num">21</span>, <span class="num">8.2</span>),
+    (<span class="str">"Pedro Gómez"</span>, <span class="num">23</span>, <span class="num">7.5</span>),
+]
+
+cursor.<span class="fn">executemany</span>(sql, nuevos)
+conexion.<span class="fn">commit</span>()
+
+<span class="kw">print</span>(<span class="str">"Estudiantes guardados"</span>)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Estudiantes guardados
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>executemany()</code> inserta varias filas de una sola vez, usando una lista de tuplas.</li>
+          <li>Es más práctico que llamar a <code>execute()</code> varias veces por separado.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <div class="eyebrow">Leer datos</div>
+    <h1>SELECT: consultar filas</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM estudiantes"</span>)
+resultados = cursor.<span class="fn">fetchall</span>()
+
+<span class="kw">for</span> fila <span class="kw">in</span> resultados:
+    <span class="kw">print</span>(fila)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+(1, 'Ana Torres', 20, 8.7)<br>
+(2, 'Luis Pérez', 22, 7.9)
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>fetchall()</code> trae todas las filas como una lista de tuplas.</li>
+          <li>Cada tupla representa una fila completa de la tabla.</li>
+          <li>Podemos recorrerlas con un <code>for</code>, igual que una lista normal.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="eyebrow">Leer datos</div>
+    <h1>SELECT con condición (WHERE)</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">sql = <span class="str">"SELECT nombre, promedio FROM estudiantes WHERE promedio >= ?"</span>
+cursor.<span class="fn">execute</span>(sql, (<span class="num">8.0</span>,))
+
+<span class="kw">for</span> nombre, promedio <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="kw">print</span>(nombre, <span class="str">"-"</span>, promedio)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Ana Torres - 8.7
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>WHERE</code> filtra las filas según una condición.</li>
+          <li>Se pueden usar operadores: <code>=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>!=</code>.</li>
+          <li>Aquí solo mostramos estudiantes con promedio mayor o igual a 8.0.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- extra: ORDER BY / COUNT -->
+  <section class="slide">
+    <div class="eyebrow">Leer datos</div>
+    <h1>Ordenar y contar resultados</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">cursor.<span class="fn">execute</span>(<span class="str">"SELECT nombre, promedio FROM estudiantes ORDER BY promedio DESC"</span>)
+<span class="kw">for</span> fila <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="kw">print</span>(fila)
+
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT COUNT(*) FROM estudiantes"</span>)
+total = cursor.<span class="fn">fetchone</span>()
+<span class="kw">print</span>(<span class="str">"Total de estudiantes:"</span>, total[<span class="num">0</span>])</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+('Ana Torres', 8.7)<br>
+('Carla Ruiz', 8.2)<br>
+Total de estudiantes: 3
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>ORDER BY promedio DESC</code> ordena los resultados de mayor a menor (usa <code>ASC</code> para orden ascendente).</li>
+          <li><code>COUNT(*)</code> cuenta cuántas filas cumplen la consulta.</li>
+          <li><code>fetchone()</code> trae solo un resultado, útil cuando esperamos un solo valor.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide">
+    <div class="eyebrow">Modificar datos</div>
+    <h1>UPDATE: cambiar una fila</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">sql = <span class="str">"UPDATE estudiantes SET promedio = ? WHERE nombre = ?"</span>
+cursor.<span class="fn">execute</span>(sql, (<span class="num">9.1</span>, <span class="str">"Ana Torres"</span>))
+conexion.<span class="fn">commit</span>()
+
+<span class="kw">print</span>(<span class="str">"Promedio actualizado"</span>)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Promedio actualizado
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>SET</code> indica qué columna cambiar y por cuál valor nuevo.</li>
+          <li><code>WHERE</code> indica <strong>cuál</strong> fila se actualiza.</li>
+          <li>⚠️ Si olvidamos el <code>WHERE</code>, se actualizan <strong>todas</strong> las filas de la tabla.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <div class="eyebrow">Eliminar datos</div>
+    <h1>DELETE: borrar una fila</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code">sql = <span class="str">"DELETE FROM estudiantes WHERE nombre = ?"</span>
+cursor.<span class="fn">execute</span>(sql, (<span class="str">"Luis Pérez"</span>,))
+conexion.<span class="fn">commit</span>()
+
+<span class="kw">print</span>(<span class="str">"Estudiante eliminado"</span>)</pre>
+        <div class="output">
+          <span class="label">Salida</span>
+Estudiante eliminado
+        </div>
+      </div>
+      <div class="col">
+        <ul>
+          <li>Igual que con UPDATE, el <code>WHERE</code> es fundamental para no borrar más de lo necesario.</li>
+          <li><code>DELETE FROM estudiantes</code> sin <code>WHERE</code> borra <strong>todas</strong> las filas (la tabla queda vacía, pero sigue existiendo).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <div class="eyebrow">Cerrando bien</div>
+    <h1>Cerrar la conexión</h1>
+    <div class="content">
+      <div class="col">
+        <pre class="code"><span class="kw">try</span>:
+    cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM estudiantes"</span>)
+    datos = cursor.<span class="fn">fetchall</span>()
+<span class="kw">except</span> sqlite3.Error <span class="kw">as</span> error:
+    <span class="kw">print</span>(<span class="str">"Ocurrió un error:"</span>, error)
+<span class="kw">finally</span>:
+    conexion.<span class="fn">close</span>()</pre>
+      </div>
+      <div class="col">
+        <ul>
+          <li><code>sqlite3.Error</code> captura los errores relacionados con la base de datos.</li>
+          <li><code>finally</code> se ejecuta siempre, haya error o no, así que ahí cerramos la conexión.</li>
+          <li>Cerrar la conexión al terminar es una buena costumbre.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- extra: ejercicio guiado -->
+  <section class="slide">
+    <div class="eyebrow">Práctica guiada</div>
+    <h1>Reto: tu propia base de datos</h1>
+    <div class="content">
+      <div class="col">
+        <p style="margin-bottom:14px;">Antes del resumen, intenta esto en tu computador:</p>
+        <ul>
+          <li>Crea un archivo <code>tienda.db</code>.</li>
+          <li>Crea una tabla <code>productos</code> con columnas: <code>id</code>, <code>nombre</code>, <code>precio</code>.</li>
+          <li>Inserta 3 productos.</li>
+          <li>Muestra todos los productos con SELECT.</li>
+          <li>Actualiza el precio de uno de ellos.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <pre class="code"><span class="comment"># Pistas:</span>
+conexion = sqlite3.<span class="fn">connect</span>(<span class="str">"tienda.db"</span>)
+cursor = conexion.<span class="fn">cursor</span>()
+
+<span class="comment"># CREATE TABLE productos (...)</span>
+<span class="comment"># INSERT INTO productos (...)</span>
+<span class="comment"># SELECT * FROM productos</span>
+<span class="comment"># UPDATE productos SET precio = ? WHERE ...</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 -->
+  <section class="slide">
+    <div class="eyebrow">Resumen</div>
+    <h1>Lo que aprendimos hoy</h1>
+    <div class="content">
+      <div class="col">
+        <ul>
+          <li>Qué es una base de datos y cómo se organiza en tablas, filas y columnas.</li>
+          <li>Qué es SQLite y por qué es ideal para empezar (sin instalar nada).</li>
+          <li>Cómo conectarse y crear una tabla.</li>
+          <li>Cómo guardar, leer, modificar y borrar datos: INSERT, SELECT, UPDATE, DELETE.</li>
+          <li>Cómo manejar errores y cerrar la conexión correctamente.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="output" style="color:var(--text);">
+          <span class="label" style="color:var(--gold);">Próxima clase</span>
+          Daremos el salto a <strong>MySQL</strong>: un motor de base de datos con servidor, pensado para aplicaciones reales con muchos usuarios conectados a la vez.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide center-title">
+    <div class="badge">EPN · ICCD100</div>
+    <h1>¡A practicar con SQLite!</h1>
+    <p>Crea tu propio archivo .db, define una tabla y practica INSERT, SELECT, UPDATE y DELETE antes de la próxima clase.</p>
+  </section>
+
+  <div class="footer">
+    <span class="arrow-hint">← → para navegar &nbsp;·&nbsp; Fundamentos de Programación</span>
+    <div class="dots" id="dots"></div>
+    <span id="slideCounter">1 / 20</span>
+  </div>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+
+const dotsContainer = document.getElementById('dots');
+for(let i=0;i<total;i++){
+  const d = document.createElement('div');
+  d.className = 'dot' + (i===0 ? ' active':'');
+  d.onclick = () => goTo(i);
+  dotsContainer.appendChild(d);
+}
+const dots = document.querySelectorAll('.dot');
+
+function update(){
+  slides.forEach((s,i)=> s.classList.toggle('active', i===current));
+  dots.forEach((d,i)=> d.classList.toggle('active', i===current));
+  document.getElementById('progressBar').style.width = ((current+1)/total*100)+'%';
+  document.getElementById('slideCounter').textContent = (current+1)+' / '+total;
+}
+function goTo(i){
+  current = Math.max(0, Math.min(total-1, i));
+  update();
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowRight' || e.key === ' ') goTo(current+1);
+  if(e.key === 'ArrowLeft') goTo(current-1);
+});
+update();
+</script>
+
+</body>
+</html>
